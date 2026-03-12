@@ -1,0 +1,467 @@
+[2026-03-12T22:48:09+05:00] replicator cron started, interval=1 minute(s)
+2026-03-12 22:48:10,070 INFO Starting replication from watermark=1970-01-01T00:00:00+00:00
+2026-03-12 22:48:10,081 ERROR Replication failed: Updating the path 'name' would create a conflict at 'name', full error: {'index': 0, 'code': 40, 'errmsg': "Updating the path 'name' would create a conflict at 'name'"}
+Traceback (most recent call last):
+  File "/app/replicator.py", line 268, in main
+    inserted_or_updated_customers = ensure_customers(customers_collection, new_customers, synced_at)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 164, in ensure_customers
+    customers_collection.update_one(
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1336, in update_one
+    self._update_retryable(
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1118, in _update_retryable
+    return self._database.client._retryable_write(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 1896, in _retryable_write
+    return self._retry_with_session(retryable, func, s, bulk, operation, operation_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 1782, in _retry_with_session
+    return self._retry_internal(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/_csot.py", line 119, in csot_wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 1828, in _retry_internal
+    ).run()
+      ^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 2565, in run
+    return self._read() if self._is_read else self._write()
+                                              ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 2687, in _write
+    return self._func(self._session, conn, self._retryable)  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1098, in _update
+    return self._update(
+           ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1059, in _update
+    _check_write_command_response(result)
+  File "/usr/local/lib/python3.12/site-packages/pymongo/helpers_shared.py", line 285, in _check_write_command_response
+    _raise_last_write_error(write_errors)
+  File "/usr/local/lib/python3.12/site-packages/pymongo/helpers_shared.py", line 256, in _raise_last_write_error
+    raise WriteError(error.get("errmsg"), error.get("code"), error)
+pymongo.errors.WriteError: Updating the path 'name' would create a conflict at 'name', full error: {'index': 0, 'code': 40, 'errmsg': "Updating the path 'name' would create a conflict at 'name'"}
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+[2026-03-12T22:55:06+05:00] replicator cron started, interval=1 minute(s)
+2026-03-12 22:55:06,973 INFO Starting replication from watermark=1970-01-01T00:00:00+00:00
+2026-03-12 22:55:06,983 ERROR Replication failed: Updating the path 'name' would create a conflict at 'name', full error: {'index': 0, 'code': 40, 'errmsg': "Updating the path 'name' would create a conflict at 'name'"}
+Traceback (most recent call last):
+  File "/app/replicator.py", line 268, in main
+    inserted_or_updated_customers = ensure_customers(customers_collection, new_customers, synced_at)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 164, in ensure_customers
+    customers_collection.update_one(
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1336, in update_one
+    self._update_retryable(
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1118, in _update_retryable
+    return self._database.client._retryable_write(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 1896, in _retryable_write
+    return self._retry_with_session(retryable, func, s, bulk, operation, operation_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 1782, in _retry_with_session
+    return self._retry_internal(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/_csot.py", line 119, in csot_wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 1828, in _retry_internal
+    ).run()
+      ^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 2565, in run
+    return self._read() if self._is_read else self._write()
+                                              ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 2687, in _write
+    return self._func(self._session, conn, self._retryable)  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1098, in _update
+    return self._update(
+           ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1059, in _update
+    _check_write_command_response(result)
+  File "/usr/local/lib/python3.12/site-packages/pymongo/helpers_shared.py", line 285, in _check_write_command_response
+    _raise_last_write_error(write_errors)
+  File "/usr/local/lib/python3.12/site-packages/pymongo/helpers_shared.py", line 256, in _raise_last_write_error
+    raise WriteError(error.get("errmsg"), error.get("code"), error)
+pymongo.errors.WriteError: Updating the path 'name' would create a conflict at 'name', full error: {'index': 0, 'code': 40, 'errmsg': "Updating the path 'name' would create a conflict at 'name'"}
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+[2026-03-12T23:01:36+05:00] replicator cron started, interval=1 minute(s)
+2026-03-12 23:01:37,020 INFO Starting replication from watermark=1970-01-01T00:00:00+00:00
+2026-03-12 23:01:37,030 ERROR Replication failed: Updating the path 'name' would create a conflict at 'name', full error: {'index': 0, 'code': 40, 'errmsg': "Updating the path 'name' would create a conflict at 'name'"}
+Traceback (most recent call last):
+  File "/app/replicator.py", line 268, in main
+    inserted_or_updated_customers = ensure_customers(customers_collection, new_customers, synced_at)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 164, in ensure_customers
+    customers_collection.update_one(
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1336, in update_one
+    self._update_retryable(
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1118, in _update_retryable
+    return self._database.client._retryable_write(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 1896, in _retryable_write
+    return self._retry_with_session(retryable, func, s, bulk, operation, operation_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 1782, in _retry_with_session
+    return self._retry_internal(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/_csot.py", line 119, in csot_wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 1828, in _retry_internal
+    ).run()
+      ^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 2565, in run
+    return self._read() if self._is_read else self._write()
+                                              ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/mongo_client.py", line 2687, in _write
+    return self._func(self._session, conn, self._retryable)  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1098, in _update
+    return self._update(
+           ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pymongo/synchronous/collection.py", line 1059, in _update
+    _check_write_command_response(result)
+  File "/usr/local/lib/python3.12/site-packages/pymongo/helpers_shared.py", line 285, in _check_write_command_response
+    _raise_last_write_error(write_errors)
+  File "/usr/local/lib/python3.12/site-packages/pymongo/helpers_shared.py", line 256, in _raise_last_write_error
+    raise WriteError(error.get("errmsg"), error.get("code"), error)
+pymongo.errors.WriteError: Updating the path 'name' would create a conflict at 'name', full error: {'index': 0, 'code': 40, 'errmsg': "Updating the path 'name' would create a conflict at 'name'"}
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
+/bin/sh: 1: root: not found
+Traceback (most recent call last):
+  File "/app/replicator.py", line 288, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/app/replicator.py", line 253, in main
+    settings = Settings.from_env()
+               ^^^^^^^^^^^^^^^^^^^
+  File "/app/replicator.py", line 56, in from_env
+    raise ValueError(f"Missing required environment variables: {', '.join(missing)}")
+ValueError: Missing required environment variables: POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, MONGO_HOST, MONGO_PORT, MONGO_DB, MONGO_APP_USERNAME, MONGO_APP_PASSWORD
