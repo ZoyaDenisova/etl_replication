@@ -1,0 +1,6 @@
+.env
+.idea/
+etl/.cron_env
+etl/__pycache__/
+*.pyc
+logs/

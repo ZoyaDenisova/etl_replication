@@ -105,7 +105,16 @@ def get_mongo_client(settings: Settings) -> MongoClient:
 
 def get_last_sync(state_collection: Collection) -> datetime:
     state = state_collection.find_one({"_id": STATE_ID}) or {}
-    return normalize_dt(state.get("last_sync"))
+    raw_last_sync = state.get("last_sync")
+
+    if isinstance(raw_last_sync, str):
+        try:
+            return normalize_dt(datetime.fromisoformat(raw_last_sync))
+        except ValueError:
+            logger.warning("Invalid watermark format in sync_state: %r", raw_last_sync)
+            return MIN_WATERMARK
+
+    return normalize_dt(raw_last_sync)
 
 
 def fetch_new_customers(pg_conn: psycopg.Connection, last_sync: datetime) -> list[dict[str, Any]]:
@@ -143,10 +152,9 @@ def fetch_changed_orders(pg_conn: psycopg.Connection, last_sync: datetime) -> li
         return list(cur.fetchall())
 
 
-def build_customer_insert_document(_: dict[str, Any], synced_at: datetime) -> dict[str, Any]:
+def build_customer_insert_document(_: dict[str, Any], __: datetime) -> dict[str, Any]:
     return {
         "orders": [],
-        "synced_at": synced_at,
     }
 
 
@@ -189,13 +197,6 @@ def transform_order(order: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_order_customer_insert_fields(_: dict[str, Any], synced_at: datetime) -> dict[str, Any]:
-    return {
-        "orders": [],
-        "synced_at": synced_at,
-    }
-
-
 def build_order_customer_update_fields(order: dict[str, Any], synced_at: datetime) -> dict[str, Any]:
     return {
         "name": order["customer_name"],
@@ -217,7 +218,6 @@ def upsert_orders(
         customers_collection.update_one(
             {"_id": customer_id},
             {
-                "$setOnInsert": build_order_customer_insert_fields(order, synced_at),
                 "$set": build_order_customer_update_fields(order, synced_at),
                 "$pull": {"orders": {"order_id": order["id"]}},
             },
@@ -240,7 +240,13 @@ def upsert_orders(
 def save_last_sync(state_collection: Collection, new_last_sync: datetime) -> None:
     state_collection.update_one(
         {"_id": STATE_ID},
-        {"$set": {"last_sync": new_last_sync, "updated_at": datetime.now(UTC)}},
+        {
+            "$set": {
+                # Store ISO string to preserve microseconds and avoid repeated reprocessing.
+                "last_sync": normalize_dt(new_last_sync).isoformat(),
+                "updated_at": datetime.now(UTC),
+            }
+        },
         upsert=True,
     )
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import random
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import psycopg
 
@@ -36,11 +36,8 @@ def get_conn() -> psycopg.Connection:
     )
 
 
-def random_dt() -> datetime:
-    now = datetime.now(UTC)
-    delta_days = random.randint(0, 180)
-    delta_minutes = random.randint(0, 24 * 60)
-    return now - timedelta(days=delta_days, minutes=delta_minutes)
+def current_dt() -> datetime:
+    return datetime.now(UTC)
 
 
 def chunked(seq, size: int):
@@ -51,7 +48,7 @@ def chunked(seq, size: int):
 def main() -> None:
     customers = []
     for i in range(CUSTOMER_COUNT):
-        created_at = random_dt()
+        created_at = current_dt()
         customers.append((f"Customer {i}", f"customer_{i}@example.com", created_at))
 
     with get_conn() as conn:
@@ -68,7 +65,7 @@ def main() -> None:
             orders = []
             for customer_id in customer_ids:
                 for _ in range(random.randint(ORDERS_PER_CUSTOMER_MIN, ORDERS_PER_CUSTOMER_MAX)):
-                    created_at = random_dt()
+                    created_at = current_dt()
                     orders.append(
                         (
                             customer_id,

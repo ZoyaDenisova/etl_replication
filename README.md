@@ -50,13 +50,6 @@ cp .env.example .env
 2. При необходимости заменить пароли в `.env`.
 
 3. Запустить сервисы:
-_______________
-(ПОТОМ УДАЛАЛИТЬ, нужно для очистки кеша)
-```bash
-docker compose down
-docker compose build --no-cache replicator
-```
-_________________
 ```bash
 docker compose up -d --build
 ```
@@ -72,7 +65,7 @@ docker compose logs -f replicator
 Добавить запись в PostgreSQL:
 
 ```bash
-docker exec -it etl_postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+docker exec -it etl_postgres sh -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
 Пример SQL:
@@ -86,10 +79,7 @@ VALUES ((SELECT id FROM customers WHERE email = 'test@example.com'), 'SSD', 9999
 Проверить MongoDB:
 
 ```bash
-docker exec -it etl_mongo mongosh \
-  --username "$MONGO_INITDB_ROOT_USERNAME" \
-  --password "$MONGO_INITDB_ROOT_PASSWORD" \
-  --authenticationDatabase admin
+docker exec -it etl_mongo sh -lc 'mongosh --username "$MONGO_INITDB_ROOT_USERNAME" --password "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin'
 ```
 
 Команды в `mongosh`:
@@ -107,11 +97,7 @@ db.sync_state.find().pretty()
 Пример запуска из контейнера `replicator`:
 
 ```bash
-docker compose exec replicator env \
-  GEN_CUSTOMERS=100000 \
-  GEN_ORDERS_MIN=5 \
-  GEN_ORDERS_MAX=5 \
-  python /app/generate_data.py
+docker compose exec replicator sh -lc 'GEN_CUSTOMERS=100000 GEN_ORDERS_MIN=5 GEN_ORDERS_MAX=5 python /app/generate_data.py'
 ```
 
 Это даст около 500000 заказов.
