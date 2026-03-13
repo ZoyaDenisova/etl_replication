@@ -1,39 +1,67 @@
 # Фоновая репликация PostgreSQL -> MongoDB
 
 Проект поднимает:
-- `postgres` — основная реляционная БД
-- `mongo` — целевая NoSQL БД
-- `replicator` — фоновый ETL-воркер, запускаемый по cron
+- `postgres` - источник (реляционная БД)
+- `mongo` - реплика (NoSQL БД)
+- `replicator` - фоновый ETL-воркер по cron
 
-## Что реализовано
+## Соответствие заданию
 
-- персистентные контейнеры через именованные volumes
-- источник данных: PostgreSQL
-- реплика: MongoDB
-- связь `customers (1) -> orders (N)`
-- фоновая синхронизация по cron
-- преобразование структуры данных из нормализованной в денормализованную
-- хранение watermark последней синхронизации в MongoDB
-- идемпотентная запись заказов без дублей
-- конфигурация через `.env`
+- Подняты 2 персистентных контейнера БД: PostgreSQL и MongoDB
+- PostgreSQL используется как источник, MongoDB как реплика
+- Реализован фоновый ETL-скрипт с запуском по cron
+- Выполнено преобразование данных из нормализованной реляционной схемы в денормализованные MongoDB-документы
 
-## Структура MongoDB
+## Дополнительно реализовано:
+- many-to-many: orders <-> products через order_products
+- конфигурация через .env
+- soft delete через deleted_at
+- идемпотентная репликация без дублей
+
+## Схема PostgreSQL
+
+- `customers`:
+  - `id`, `name`, `email`, `created_at`, `updated_at`, `deleted_at`
+- `products`:
+  - `id`, `name`, `created_at`, `updated_at`, `deleted_at`
+- `orders`:
+  - `id`, `customer_id`, `amount`, `status`, `created_at`, `updated_at`, `deleted_at`
+- `order_products`:
+  - `id`, `order_id`, `product_id`, `quantity`, `unit_price`, `created_at`, `updated_at`, `deleted_at`
+
+## Структура документа MongoDB
 
 ```json
 {
   "_id": 1,
-  "name": "Иван Петров",
+  "name": "Ivan Petrov",
   "email": "ivan@example.com",
-  "created_at": "2026-03-12T10:00:00Z",
-  "synced_at": "2026-03-12T10:05:00Z",
+  "created_at": "2026-03-13T10:00:00Z",
+  "updated_at": "2026-03-13T10:05:00Z",
+  "deleted_at": null,
+  "synced_at": "2026-03-13T10:06:00Z",
   "orders": [
     {
-      "order_id": 1,
-      "product": "Ноутбук",
-      "amount": 75000.0,
+      "order_id": 10,
+      "amount": 76500.0,
       "status": "completed",
-      "placed_at": "2026-03-12T10:00:00Z",
-      "updated_at": "2026-03-12T10:00:00Z"
+      "placed_at": "2026-03-13T10:01:00Z",
+      "updated_at": "2026-03-13T10:05:00Z",
+      "deleted_at": null,
+      "items": [
+        {
+          "line_id": 100,
+          "product_id": 5,
+          "product_name": "Laptop",
+          "quantity": 1,
+          "unit_price": 75000.0,
+          "line_total": 75000.0,
+          "created_at": "2026-03-13T10:01:00Z",
+          "updated_at": "2026-03-13T10:05:00Z",
+          "deleted_at": null,
+          "product_deleted_at": null
+        }
+      ]
     }
   ]
 }
@@ -41,20 +69,21 @@
 
 ## Запуск
 
-1. Скопировать файл окружения:
+1. Скопировать `.env`:
 
 ```bash
 cp .env.example .env
 ```
 
-2. При необходимости заменить пароли в `.env`.
+2. Заменить пароли в `.env`.
 
-3. Запустить сервисы:
+3. Поднять сервисы:
+
 ```bash
 docker compose up -d --build
 ```
 
-4. Проверить логи ETL:
+4. Логи ETL:
 
 ```bash
 docker compose logs -f replicator
@@ -62,27 +91,36 @@ docker compose logs -f replicator
 
 ## Проверка репликации
 
-Добавить запись в PostgreSQL:
+Подключение к PostgreSQL:
 
 ```bash
 docker exec -it etl_postgres sh -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
-Пример SQL:
+Пример insert:
 
 ```sql
-INSERT INTO customers (name, email) VALUES ('Тестовый клиент', 'test@example.com');
-INSERT INTO orders (customer_id, product, amount, status)
-VALUES ((SELECT id FROM customers WHERE email = 'test@example.com'), 'SSD', 9999.99, 'pending');
+INSERT INTO customers (name, email) VALUES ('Test User', 'test@example.com');
+INSERT INTO products (name) VALUES ('Dock Station') ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO orders (customer_id, amount, status)
+VALUES ((SELECT id FROM customers WHERE email = 'test@example.com'), 12999.99, 'pending')
+RETURNING id;
+
+INSERT INTO order_products (order_id, product_id, quantity, unit_price)
+VALUES (
+  <ORDER_ID>,
+  (SELECT id FROM products WHERE name = 'Dock Station'),
+  1,
+  12999.99
+);
 ```
 
-Проверить MongoDB:
+Проверка в MongoDB:
 
 ```bash
 docker exec -it etl_mongo sh -lc 'mongosh --username "$MONGO_INITDB_ROOT_USERNAME" --password "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin'
 ```
-
-Команды в `mongosh`:
 
 ```javascript
 use replica
@@ -90,32 +128,30 @@ db.customers_replica.find().pretty()
 db.sync_state.find().pretty()
 ```
 
-## Генерация большого объёма данных
+## Soft delete
 
-Скрипт `etl/generate_data.py` генерирует большой объём данных.
+Примеры:
 
-Пример запуска из контейнера `replicator`:
-
-```bash
-docker compose exec replicator sh -lc 'GEN_CUSTOMERS=100000 GEN_ORDERS_MIN=5 GEN_ORDERS_MAX=5 python /app/generate_data.py'
+```sql
+UPDATE orders SET deleted_at = NOW() WHERE id = <ORDER_ID>;
+UPDATE order_products SET deleted_at = NOW() WHERE id = <LINE_ID>;
+UPDATE products SET deleted_at = NOW() WHERE id = <PRODUCT_ID>;
+UPDATE customers SET deleted_at = NOW() WHERE id = <CUSTOMER_ID>;
 ```
 
-Это даст около 500000 заказов.
+После очередного запуска ETL `deleted_at` появится в документах MongoDB.
 
-## Как работает ETL
+## Генерация большого объема данных
 
-1. Читается watermark последней синхронизации из `mongo.sync_state`
-2. Из PostgreSQL выбираются:
-   - новые `customers` по `created_at`
-   - новые или изменённые `orders` по `updated_at`
-3. В MongoDB создаётся или обновляется документ покупателя
-4. Заказ вставляется в массив `orders` после удаления предыдущей версии по `order_id`
-5. Новый watermark сохраняется в `sync_state`
+Скрипт `etl/generate_data.py` генерирует:
+- клиентов
+- заказы
+- товарные позиции заказов (`order_products`)
 
-## Почему нет дублей
+Пример:
 
-Для каждого изменённого заказа ETL делает:
-- `$pull` старой версии заказа по `order_id`
-- `$push` новой версии заказа
+```bash
+docker compose exec replicator sh -lc 'GEN_CUSTOMERS=100000 GEN_ORDERS_MIN=5 GEN_ORDERS_MAX=5 GEN_ITEMS_MIN=1 GEN_ITEMS_MAX=2 python /app/generate_data.py'
+```
 
-Повторный запуск с тем же набором данных не создаёт дубликаты.
+Это дает около `500000` заказов и дополнительные позиции заказов.

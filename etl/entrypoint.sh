@@ -10,8 +10,8 @@ case "${SYNC_INTERVAL_MINUTES}" in
     ;;
 esac
 
-if [ "${SYNC_INTERVAL_MINUTES}" -le 0 ]; then
-  echo "SYNC_INTERVAL_MINUTES must be a positive integer" >&2
+if [ "${SYNC_INTERVAL_MINUTES}" -le 0 ] || [ "${SYNC_INTERVAL_MINUTES}" -gt 59 ]; then
+  echo "SYNC_INTERVAL_MINUTES must be between 1 and 59" >&2
   exit 1
 fi
 

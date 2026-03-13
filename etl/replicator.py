@@ -5,7 +5,7 @@ import os
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Iterable
+from typing import Any
 
 import psycopg
 from psycopg.rows import dict_row
@@ -22,6 +22,10 @@ logger = logging.getLogger("replicator")
 
 STATE_ID = "orders_customers_replication"
 MIN_WATERMARK = datetime(1970, 1, 1, tzinfo=UTC)
+ENTITY_CUSTOMERS = "customers"
+ENTITY_PRODUCTS = "products"
+ENTITY_ORDERS = "orders"
+ENTITY_ORDER_PRODUCTS = "order_products"
 
 
 @dataclass(frozen=True)
@@ -69,6 +73,81 @@ class Settings:
         )
 
 
+@dataclass(frozen=True)
+class Cursor:
+    ts: datetime
+    row_id: int
+
+    @classmethod
+    def from_payload(cls, payload: Any, fallback_ts: datetime) -> "Cursor":
+        if isinstance(payload, dict):
+            raw_ts = payload.get("ts")
+            raw_id = payload.get("id", 0)
+            ts = parse_ts(raw_ts, fallback_ts)
+            try:
+                row_id = int(raw_id)
+            except (TypeError, ValueError):
+                row_id = 0
+            return cls(ts=ts, row_id=row_id)
+        return cls(ts=fallback_ts, row_id=0)
+
+    def as_payload(self) -> dict[str, Any]:
+        return {
+            "ts": self.ts.isoformat(),
+            "id": self.row_id,
+        }
+
+
+@dataclass(frozen=True)
+class SyncState:
+    customers: Cursor
+    products: Cursor
+    orders: Cursor
+    order_products: Cursor
+
+    @classmethod
+    def from_document(cls, state: dict[str, Any] | None) -> "SyncState":
+        state = state or {}
+        legacy_ts = parse_ts(state.get("last_sync"), MIN_WATERMARK)
+        cursors = state.get("cursors")
+        if not isinstance(cursors, dict):
+            cursors = {}
+
+        return cls(
+            customers=Cursor.from_payload(cursors.get(ENTITY_CUSTOMERS), legacy_ts),
+            products=Cursor.from_payload(cursors.get(ENTITY_PRODUCTS), legacy_ts),
+            orders=Cursor.from_payload(cursors.get(ENTITY_ORDERS), legacy_ts),
+            order_products=Cursor.from_payload(cursors.get(ENTITY_ORDER_PRODUCTS), legacy_ts),
+        )
+
+    def as_payload(self) -> dict[str, Any]:
+        return {
+            ENTITY_CUSTOMERS: self.customers.as_payload(),
+            ENTITY_PRODUCTS: self.products.as_payload(),
+            ENTITY_ORDERS: self.orders.as_payload(),
+            ENTITY_ORDER_PRODUCTS: self.order_products.as_payload(),
+        }
+
+    def max_ts(self) -> datetime:
+        return max(
+            self.customers.ts,
+            self.products.ts,
+            self.orders.ts,
+            self.order_products.ts,
+        )
+
+
+def parse_ts(value: Any, fallback: datetime) -> datetime:
+    if isinstance(value, datetime):
+        return normalize_dt(value)
+    if isinstance(value, str):
+        try:
+            return normalize_dt(datetime.fromisoformat(value))
+        except ValueError:
+            logger.warning("Invalid watermark timestamp: %r", value)
+    return normalize_dt(fallback)
+
+
 def decimal_to_float(value: Any) -> Any:
     if isinstance(value, Decimal):
         return float(value)
@@ -81,6 +160,12 @@ def normalize_dt(dt: datetime | None) -> datetime:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=UTC)
     return dt.astimezone(UTC)
+
+
+def optional_dt(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    return normalize_dt(dt)
 
 
 def get_postgres_connection(settings: Settings) -> psycopg.Connection:
@@ -103,168 +188,307 @@ def get_mongo_client(settings: Settings) -> MongoClient:
     return MongoClient(uri, tz_aware=True)
 
 
-def get_last_sync(state_collection: Collection) -> datetime:
+def get_sync_state(state_collection: Collection) -> SyncState:
     state = state_collection.find_one({"_id": STATE_ID}) or {}
-    raw_last_sync = state.get("last_sync")
-
-    if isinstance(raw_last_sync, str):
-        try:
-            return normalize_dt(datetime.fromisoformat(raw_last_sync))
-        except ValueError:
-            logger.warning("Invalid watermark format in sync_state: %r", raw_last_sync)
-            return MIN_WATERMARK
-
-    return normalize_dt(raw_last_sync)
+    return SyncState.from_document(state)
 
 
-def fetch_new_customers(pg_conn: psycopg.Connection, last_sync: datetime) -> list[dict[str, Any]]:
+def fetch_changed_customers(pg_conn: psycopg.Connection, cursor: Cursor) -> list[dict[str, Any]]:
     query = """
-        SELECT id, name, email, created_at
+        SELECT id, name, email, created_at, updated_at, deleted_at
         FROM customers
-        WHERE created_at > %(last_sync)s
-        ORDER BY created_at ASC, id ASC
+        WHERE (updated_at > %(cursor_ts)s)
+           OR (updated_at = %(cursor_ts)s AND id > %(cursor_id)s)
+        ORDER BY updated_at ASC, id ASC
     """
     with pg_conn.cursor() as cur:
-        cur.execute(query, {"last_sync": last_sync})
+        cur.execute(query, {"cursor_ts": cursor.ts, "cursor_id": cursor.row_id})
         return list(cur.fetchall())
 
 
-def fetch_changed_orders(pg_conn: psycopg.Connection, last_sync: datetime) -> list[dict[str, Any]]:
+def fetch_changed_products(pg_conn: psycopg.Connection, cursor: Cursor) -> list[dict[str, Any]]:
+    query = """
+        SELECT id, name, created_at, updated_at, deleted_at
+        FROM products
+        WHERE (updated_at > %(cursor_ts)s)
+           OR (updated_at = %(cursor_ts)s AND id > %(cursor_id)s)
+        ORDER BY updated_at ASC, id ASC
+    """
+    with pg_conn.cursor() as cur:
+        cur.execute(query, {"cursor_ts": cursor.ts, "cursor_id": cursor.row_id})
+        return list(cur.fetchall())
+
+
+def fetch_changed_orders(pg_conn: psycopg.Connection, cursor: Cursor) -> list[dict[str, Any]]:
+    query = """
+        SELECT id, customer_id, amount, status, created_at, updated_at, deleted_at
+        FROM orders
+        WHERE (updated_at > %(cursor_ts)s)
+           OR (updated_at = %(cursor_ts)s AND id > %(cursor_id)s)
+        ORDER BY updated_at ASC, id ASC
+    """
+    with pg_conn.cursor() as cur:
+        cur.execute(query, {"cursor_ts": cursor.ts, "cursor_id": cursor.row_id})
+        return list(cur.fetchall())
+
+
+def fetch_changed_order_products(pg_conn: psycopg.Connection, cursor: Cursor) -> list[dict[str, Any]]:
     query = """
         SELECT
-            o.id,
-            o.customer_id,
-            o.product,
-            o.amount,
-            o.status,
-            o.created_at,
-            o.updated_at,
-            c.name AS customer_name,
-            c.email AS customer_email,
-            c.created_at AS customer_created_at
-        FROM orders o
-        JOIN customers c ON c.id = o.customer_id
-        WHERE o.updated_at > %(last_sync)s
-        ORDER BY o.updated_at ASC, o.id ASC
+            op.id,
+            op.order_id,
+            op.product_id,
+            op.quantity,
+            op.unit_price,
+            op.created_at,
+            op.updated_at,
+            op.deleted_at,
+            o.customer_id
+        FROM order_products op
+        JOIN orders o ON o.id = op.order_id
+        WHERE (op.updated_at > %(cursor_ts)s)
+           OR (op.updated_at = %(cursor_ts)s AND op.id > %(cursor_id)s)
+        ORDER BY op.updated_at ASC, op.id ASC
     """
     with pg_conn.cursor() as cur:
-        cur.execute(query, {"last_sync": last_sync})
+        cur.execute(query, {"cursor_ts": cursor.ts, "cursor_id": cursor.row_id})
         return list(cur.fetchall())
 
 
-def build_customer_insert_document(_: dict[str, Any], __: datetime) -> dict[str, Any]:
-    return {
-        "orders": [],
-    }
+def fetch_customer_ids_by_product_ids(
+    pg_conn: psycopg.Connection,
+    product_ids: set[int],
+) -> set[int]:
+    if not product_ids:
+        return set()
+
+    query = """
+        SELECT DISTINCT o.customer_id
+        FROM orders o
+        JOIN order_products op ON op.order_id = o.id
+        WHERE op.product_id = ANY(%(product_ids)s)
+    """
+    with pg_conn.cursor() as cur:
+        cur.execute(query, {"product_ids": list(product_ids)})
+        return {int(row["customer_id"]) for row in cur.fetchall()}
 
 
-def build_customer_update_fields(customer: dict[str, Any], synced_at: datetime) -> dict[str, Any]:
-    return {
-        "name": customer["name"],
-        "email": customer["email"],
-        "created_at": normalize_dt(customer["created_at"]),
-        "synced_at": synced_at,
-    }
+def fetch_customers_by_ids(pg_conn: psycopg.Connection, customer_ids: list[int]) -> list[dict[str, Any]]:
+    if not customer_ids:
+        return []
+    query = """
+        SELECT id, name, email, created_at, updated_at, deleted_at
+        FROM customers
+        WHERE id = ANY(%(customer_ids)s)
+        ORDER BY id ASC
+    """
+    with pg_conn.cursor() as cur:
+        cur.execute(query, {"customer_ids": customer_ids})
+        return list(cur.fetchall())
 
 
-def ensure_customers(
-    customers_collection: Collection,
-    customer_rows: Iterable[dict[str, Any]],
+def fetch_orders_by_customer_ids(
+    pg_conn: psycopg.Connection,
+    customer_ids: list[int],
+) -> list[dict[str, Any]]:
+    if not customer_ids:
+        return []
+    query = """
+        SELECT id, customer_id, amount, status, created_at, updated_at, deleted_at
+        FROM orders
+        WHERE customer_id = ANY(%(customer_ids)s)
+        ORDER BY customer_id ASC, created_at ASC, id ASC
+    """
+    with pg_conn.cursor() as cur:
+        cur.execute(query, {"customer_ids": customer_ids})
+        return list(cur.fetchall())
+
+
+def fetch_order_items_by_customer_ids(
+    pg_conn: psycopg.Connection,
+    customer_ids: list[int],
+) -> list[dict[str, Any]]:
+    if not customer_ids:
+        return []
+    query = """
+        SELECT
+            o.customer_id,
+            op.id,
+            op.order_id,
+            op.product_id,
+            op.quantity,
+            op.unit_price,
+            op.created_at,
+            op.updated_at,
+            op.deleted_at,
+            p.name AS product_name,
+            p.deleted_at AS product_deleted_at
+        FROM order_products op
+        JOIN orders o ON o.id = op.order_id
+        JOIN products p ON p.id = op.product_id
+        WHERE o.customer_id = ANY(%(customer_ids)s)
+        ORDER BY o.customer_id ASC, op.order_id ASC, op.id ASC
+    """
+    with pg_conn.cursor() as cur:
+        cur.execute(query, {"customer_ids": customer_ids})
+        return list(cur.fetchall())
+
+
+def build_customer_documents(
+    pg_conn: psycopg.Connection,
+    customer_ids: set[int],
     synced_at: datetime,
+) -> dict[int, dict[str, Any]]:
+    sorted_customer_ids = sorted(customer_ids)
+    if not sorted_customer_ids:
+        return {}
+
+    customers = fetch_customers_by_ids(pg_conn, sorted_customer_ids)
+    orders = fetch_orders_by_customer_ids(pg_conn, sorted_customer_ids)
+    order_items = fetch_order_items_by_customer_ids(pg_conn, sorted_customer_ids)
+
+    docs: dict[int, dict[str, Any]] = {}
+    order_lookup: dict[tuple[int, int], dict[str, Any]] = {}
+
+    for customer in customers:
+        customer_id = int(customer["id"])
+        docs[customer_id] = {
+            "_id": customer_id,
+            "name": customer["name"],
+            "email": customer["email"],
+            "created_at": normalize_dt(customer["created_at"]),
+            "updated_at": normalize_dt(customer["updated_at"]),
+            "deleted_at": optional_dt(customer["deleted_at"]),
+            "synced_at": synced_at,
+            "orders": [],
+        }
+
+    for order in orders:
+        customer_id = int(order["customer_id"])
+        order_id = int(order["id"])
+        customer_doc = docs.get(customer_id)
+        if customer_doc is None:
+            continue
+
+        order_doc = {
+            "order_id": order_id,
+            "amount": decimal_to_float(order["amount"]),
+            "status": order["status"],
+            "placed_at": normalize_dt(order["created_at"]),
+            "updated_at": normalize_dt(order["updated_at"]),
+            "deleted_at": optional_dt(order["deleted_at"]),
+            "items": [],
+        }
+        customer_doc["orders"].append(order_doc)
+        order_lookup[(customer_id, order_id)] = order_doc
+
+    for item in order_items:
+        customer_id = int(item["customer_id"])
+        order_id = int(item["order_id"])
+        order_doc = order_lookup.get((customer_id, order_id))
+        if order_doc is None:
+            continue
+
+        quantity = int(item["quantity"])
+        unit_price = decimal_to_float(item["unit_price"])
+        line_total = decimal_to_float(item["unit_price"] * quantity)
+        order_doc["items"].append(
+            {
+                "line_id": int(item["id"]),
+                "product_id": int(item["product_id"]),
+                "product_name": item["product_name"],
+                "quantity": quantity,
+                "unit_price": unit_price,
+                "line_total": line_total,
+                "created_at": normalize_dt(item["created_at"]),
+                "updated_at": normalize_dt(item["updated_at"]),
+                "deleted_at": optional_dt(item["deleted_at"]),
+                "product_deleted_at": optional_dt(item["product_deleted_at"]),
+            }
+        )
+
+    return docs
+
+
+def upsert_customer_documents(
+    customers_collection: Collection,
+    docs: dict[int, dict[str, Any]],
 ) -> int:
     count = 0
-    for customer in customer_rows:
-        customers_collection.update_one(
-            {"_id": customer["id"]},
-            {
-                "$setOnInsert": build_customer_insert_document(customer, synced_at),
-                "$set": build_customer_update_fields(customer, synced_at),
-            },
-            upsert=True,
-        )
+    for customer_id, doc in docs.items():
+        customers_collection.replace_one({"_id": customer_id}, doc, upsert=True)
         count += 1
     return count
 
 
-def transform_order(order: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "order_id": order["id"],
-        "product": order["product"],
-        "amount": decimal_to_float(order["amount"]),
-        "status": order["status"],
-        "placed_at": normalize_dt(order["created_at"]),
-        "updated_at": normalize_dt(order["updated_at"]),
-    }
+def extract_cursor(
+    rows: list[dict[str, Any]],
+    timestamp_field: str,
+    id_field: str = "id",
+) -> Cursor | None:
+    if not rows:
+        return None
+    last_row = rows[-1]
+    return Cursor(
+        ts=normalize_dt(last_row[timestamp_field]),
+        row_id=int(last_row[id_field]),
+    )
 
 
-def build_order_customer_update_fields(order: dict[str, Any], synced_at: datetime) -> dict[str, Any]:
-    return {
-        "name": order["customer_name"],
-        "email": order["customer_email"],
-        "created_at": normalize_dt(order["customer_created_at"]),
-        "synced_at": synced_at,
-    }
+def advance_cursor(current: Cursor, extracted: Cursor | None) -> Cursor:
+    if extracted is None:
+        return current
+    if extracted.ts > current.ts:
+        return extracted
+    if extracted.ts == current.ts and extracted.row_id > current.row_id:
+        return extracted
+    return current
 
 
-def upsert_orders(
-    customers_collection: Collection,
-    order_rows: Iterable[dict[str, Any]],
-    synced_at: datetime,
-) -> int:
-    count = 0
-    for order in order_rows:
-        customer_id = order["customer_id"]
+def calculate_next_sync_state(
+    current_state: SyncState,
+    changed_customers: list[dict[str, Any]],
+    changed_products: list[dict[str, Any]],
+    changed_orders: list[dict[str, Any]],
+    changed_order_products: list[dict[str, Any]],
+) -> SyncState:
+    customers_cursor = advance_cursor(
+        current_state.customers,
+        extract_cursor(changed_customers, "updated_at"),
+    )
+    products_cursor = advance_cursor(
+        current_state.products,
+        extract_cursor(changed_products, "updated_at"),
+    )
+    orders_cursor = advance_cursor(
+        current_state.orders,
+        extract_cursor(changed_orders, "updated_at"),
+    )
+    order_products_cursor = advance_cursor(
+        current_state.order_products,
+        extract_cursor(changed_order_products, "updated_at"),
+    )
 
-        customers_collection.update_one(
-            {"_id": customer_id},
-            {
-                "$set": build_order_customer_update_fields(order, synced_at),
-                "$pull": {"orders": {"order_id": order["id"]}},
-            },
-            upsert=True,
-        )
-
-        customers_collection.update_one(
-            {"_id": customer_id},
-            {
-                "$push": {"orders": transform_order(order)},
-                "$set": {"synced_at": synced_at},
-            },
-            upsert=False,
-        )
-
-        count += 1
-    return count
+    return SyncState(
+        customers=customers_cursor,
+        products=products_cursor,
+        orders=orders_cursor,
+        order_products=order_products_cursor,
+    )
 
 
-def save_last_sync(state_collection: Collection, new_last_sync: datetime) -> None:
+def save_sync_state(state_collection: Collection, state: SyncState) -> None:
     state_collection.update_one(
         {"_id": STATE_ID},
         {
             "$set": {
-                # Store ISO string to preserve microseconds and avoid repeated reprocessing.
-                "last_sync": normalize_dt(new_last_sync).isoformat(),
+                "cursors": state.as_payload(),
+                "last_sync": state.max_ts().isoformat(),
                 "updated_at": datetime.now(UTC),
             }
         },
         upsert=True,
     )
-
-
-def calculate_next_watermark(
-    last_sync: datetime,
-    customers: list[dict[str, Any]],
-    orders: list[dict[str, Any]],
-) -> datetime:
-    watermark = last_sync
-
-    for customer in customers:
-        watermark = max(watermark, normalize_dt(customer["created_at"]))
-
-    for order in orders:
-        watermark = max(watermark, normalize_dt(order["updated_at"]))
-
-    return watermark
 
 
 def main() -> int:
@@ -277,31 +501,52 @@ def main() -> int:
             customers_collection = mongo_db["customers_replica"]
             state_collection = mongo_db["sync_state"]
 
-            last_sync = get_last_sync(state_collection)
-            logger.info("Starting replication from watermark=%s", last_sync.isoformat())
-
-            new_customers = fetch_new_customers(pg_conn, last_sync)
-            changed_orders = fetch_changed_orders(pg_conn, last_sync)
-
-            inserted_or_updated_customers = ensure_customers(
-                customers_collection,
-                new_customers,
-                synced_at,
+            sync_state = get_sync_state(state_collection)
+            logger.info(
+                "Starting replication with cursors: customers=%s/%s products=%s/%s orders=%s/%s order_products=%s/%s",
+                sync_state.customers.ts.isoformat(),
+                sync_state.customers.row_id,
+                sync_state.products.ts.isoformat(),
+                sync_state.products.row_id,
+                sync_state.orders.ts.isoformat(),
+                sync_state.orders.row_id,
+                sync_state.order_products.ts.isoformat(),
+                sync_state.order_products.row_id,
             )
-            replicated_orders = upsert_orders(
-                customers_collection,
+
+            changed_customers = fetch_changed_customers(pg_conn, sync_state.customers)
+            changed_products = fetch_changed_products(pg_conn, sync_state.products)
+            changed_orders = fetch_changed_orders(pg_conn, sync_state.orders)
+            changed_order_products = fetch_changed_order_products(pg_conn, sync_state.order_products)
+
+            affected_customer_ids = {int(row["id"]) for row in changed_customers}
+            affected_customer_ids.update(int(row["customer_id"]) for row in changed_orders)
+            affected_customer_ids.update(int(row["customer_id"]) for row in changed_order_products)
+
+            changed_product_ids = {int(row["id"]) for row in changed_products}
+            affected_customer_ids.update(
+                fetch_customer_ids_by_product_ids(pg_conn, changed_product_ids)
+            )
+
+            customer_docs = build_customer_documents(pg_conn, affected_customer_ids, synced_at)
+            replicated_customers = upsert_customer_documents(customers_collection, customer_docs)
+
+            next_sync_state = calculate_next_sync_state(
+                sync_state,
+                changed_customers,
+                changed_products,
                 changed_orders,
-                synced_at,
+                changed_order_products,
             )
-
-            new_watermark = calculate_next_watermark(last_sync, new_customers, changed_orders)
-            save_last_sync(state_collection, new_watermark)
+            save_sync_state(state_collection, next_sync_state)
 
             logger.info(
-                "Replication complete: customers=%s, orders=%s, next_watermark=%s",
-                inserted_or_updated_customers,
-                replicated_orders,
-                new_watermark.isoformat(),
+                "Replication complete: customers_changed=%s products_changed=%s orders_changed=%s order_products_changed=%s customers_rebuilt=%s",
+                len(changed_customers),
+                len(changed_products),
+                len(changed_orders),
+                len(changed_order_products),
+                replicated_customers,
             )
             return 0
 
